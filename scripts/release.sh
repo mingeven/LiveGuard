@@ -8,6 +8,9 @@ python3 -B tests/v2-cases.py > cases.log
 python3 -B tests/udp-cases.py > udp.log
 grep -qx 'TOTAL 60' cases.log
 grep -qx 'TOTAL 24' udp.log
+/bin/dash tests/timer.sh
+if command -v busybox >/dev/null;then busybox ash tests/timer.sh;fi
+/bin/dash tests/no-timeout.sh
 /bin/dash tests/online.sh > install.log
 test "$(grep '^PASS I' install.log|sort -u|wc -l)" -eq 19
 cp README.md CHANGELOG.md TEST-REPORT.md "$folder/"

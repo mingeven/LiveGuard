@@ -1,6 +1,35 @@
 # 只读采样。路径前缀仅供独立加载本文件的测试夹具设置。
 have() { command -v "$1" >/dev/null 2>&1; }
 
+# The shell timer owns only its own direct child. Never signal by command name.
+LG_TIMER=system
+if ! have timeout; then
+    LG_TIMER=internal
+    timeout() (
+        if [ "$1" = -s ];then [ "$2" = KILL ] || exit 125;shift 2;fi
+        case "$1" in ''|0|*[!0-9]*) exit 125;;esac
+        n=$1;shift
+        "$@" <&7 7<&- &
+        p=$!
+        born=$(FS= stat_start "$p") || born=
+        if [ -z "$born" ];then wait "$p";exit $?;fi
+        (
+            trap 'kill "$t" 2>/dev/null;wait "$t" 2>/dev/null;exit' TERM
+            sleep "$n" &
+            t=$!
+            wait "$t"
+            [ "$(FS= stat_start "$p")" = "$born" ] && kill -KILL "$p"
+        ) 7<&- 8>&- 9>&- </dev/null >/dev/null 2>&1 &
+        w=$!
+        trap '[ "$(FS= stat_start "$p")" = "$born" ] && kill -KILL "$p" 2>/dev/null;kill "$w" 2>/dev/null;exit 125' TERM INT HUP
+        rc=0
+        wait "$p" || rc=$?
+        kill "$w" 2>/dev/null || :
+        wait "$w" 2>/dev/null || :
+        exit "$rc"
+    ) 7<&0
+fi
+
 directory_error() {
     printf '临时目录归属校验失败｜路径 %s｜实际 %s｜预期 %s｜原因 %s\n' \
         "$1" "$2" "$3" "$4" >&2

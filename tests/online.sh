@@ -21,10 +21,10 @@ END
 chmod +x "$work/net/curl"
 make_installer "$release_dir/install.sh" "$work/install.sh"
 pattern=$(echo "$release" | sed 's/[.]/[.]/g')
-if [ -f releases/V2.0.1/install.sh ];then
-    make_installer releases/V2.0.1/install.sh "$work/old"
+if [ -f releases/V2.0.2/install.sh ];then
+    make_installer releases/V2.0.2/install.sh "$work/old"
 else
-    sed "s/$pattern/2.0.1/g" "$work/install.sh" > "$work/old"
+    sed "s/$pattern/2.0.2/g" "$work/install.sh" > "$work/old"
 fi
 python3 -B - "$work" "$release" <<'PY'
 from scripts.package import *
@@ -87,20 +87,20 @@ sh "$boot" > "$work/result"
 ok I05
 wc -c "$FS"/etc/.lg20.previous/*
 "$lg" rollback
-"$lg" version|grep '2.0.1'
+"$lg" version|grep '2.0.2'
 ok I17
 sh "$boot" > "$work/result"
 fail "$lg" diagnose
 grep -q 心跳异常 "$work/result"
 for cmd in status logs pause resume stop start restart;do "$lg" "$cmd" > "$work/result";echo "CLI $cmd";done
-sed "s/$pattern/2.0.3/g" "$work/install.sh" > "$work/next"
+sed "s/$pattern/2.0.4/g" "$work/install.sh" > "$work/next"
 mv "$work/next" "$work/install.sh"
-python3 -B -c 'from scripts.package import *;generate(Path(sys.argv[1]),"2.0.3")' "$work"
+python3 -B -c 'from scripts.package import *;generate(Path(sys.argv[1]),"2.0.4")' "$work"
 fail "$lg" upgrade
-"$lg" check 2.0.3
+"$lg" check 2.0.4
 ok I16
 export LG_FIXTURE_FAIL=once
-fail "$lg" upgrade 2.0.3
+fail "$lg" upgrade 2.0.4
 grep -q '正在回滚' "$work/result"
 "$lg" internal-ready
 "$lg" version|grep "$release"
@@ -110,7 +110,7 @@ sed 's/ rc / stable /' "$work/version.txt" > "$work/stable"
 mv "$work/stable" "$work/version.txt"
 "$lg" check
 "$lg" upgrade > "$work/result"
-"$lg" version|grep '2.0.3'
+"$lg" version|grep '2.0.4'
 ok I14
 "$lg" rollback
 "$lg" version|grep "$release"

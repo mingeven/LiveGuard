@@ -14,7 +14,7 @@ permissions:
 jobs:
   build:
     if: github.repository == 'mingeven/LiveGuard' && github.ref == 'refs/heads/main'
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     env:

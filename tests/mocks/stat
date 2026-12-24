@@ -1,7 +1,9 @@
 #!/bin/sh
+if [ -d /proc/self ] && [ "$1" = -c ] && [ "$2" = '%d' ];then exec /usr/bin/stat "$@";fi
 case "$1:$2" in
     -c:%d) /usr/bin/stat -f '%d' "$3";;
     -c:%d:%i:%u:%h:%a:%s:%b)
+        if [ -d /proc/self ];then exec /usr/bin/stat -c '%d:%i:0:%h:%a:%s:%b' "$3";fi
         /usr/bin/stat -f '%d:%i:0:%l:%OLp:%z:%b' "$3";;
     -c:%u:%a)
         case "${LG_TEST_STAT:-}" in

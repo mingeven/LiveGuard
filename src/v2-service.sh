@@ -135,6 +135,7 @@ self_check() {
     for item in beat last-sample; do
         read -r heartbeat < "$STATE/$item" && [ "$((now-heartbeat))" -le 20 ] || rc=1
     done
+    echo "超时保护 $LG_TIMER"
     for item in conntrack iptables-save timeout ubus uci jsonfilter flock ss nft curl; do
         if have "$item"; then echo "$item 存在"; else echo "$item 受限"; fi
     done

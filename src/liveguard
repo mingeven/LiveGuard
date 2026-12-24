@@ -1,6 +1,6 @@
 #!/bin/sh
 # LiveGuard owned runtime
-VERSION='2.0.2'
+VERSION='2.0.3'
 FS=''
 STATE="$FS/tmp/liveguard-v01"
 CONFIG="$FS/etc/liveguard.conf"

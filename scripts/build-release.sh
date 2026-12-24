@@ -50,7 +50,7 @@ emit() {
     cat scripts/restore.sh
     printf 'LG_RESTORE_FILE\n}\n'
     printf '\nPAYLOAD_BYTES=%s\n' "$(cat "$temp/liveguard" src/liveguard.init src/liveguard.conf | wc -c | awk '{print $1}')"
-    printf 'PAYLOAD_SIZES="%s"\n' "$(wc -c < "$temp/liveguard") $(wc -c < src/liveguard.init) $(wc -c < src/liveguard.conf)"
+    printf 'PAYLOAD_SIZES="%s"\n' "$(wc -c < "$temp/liveguard" | tr -d ' ') $(wc -c < src/liveguard.init | tr -d ' ') $(wc -c < src/liveguard.conf | tr -d ' ')"
     printf "\nMODE_DEFAULT='%s'\nRELEASE='%s'\npayload() {\n" "$mode" "$version"
     printf "cat > \"\$STAGE/liveguard\" <<'LG_RUNTIME_EOF' || return 1\n"
     cat "$temp/liveguard"
@@ -92,8 +92,8 @@ if [ "${LG_PUBLIC:-0}" = 1 ];then
     python3 -B scripts/package.py "${CHANNEL:-rc}"
     exit
 fi
-cp releases/V2.0.1/INSTALL-UPGRADE.txt "$out/INSTALL-ROLLBACK.txt"
-cp releases/V2.0.1/upgrade.sh "$out/rollback.sh"
+cp releases/V2.0.2/INSTALL-UPGRADE.txt "$out/INSTALL-ROLLBACK.txt"
+cp releases/V2.0.2/upgrade.sh "$out/rollback.sh"
 cp scripts/uninstall.sh "$out/UNINSTALL.txt"
 cp scripts/uninstall.sh "$out/uninstall.sh"
 chmod 755 "$out/install.sh" "$out/upgrade.sh" "$out/uninstall.sh"
@@ -122,6 +122,9 @@ fi
 cp "$out/CHECK-COMPAT.txt" docs/CHECK-COMPAT.txt
 python3 -B scripts/package.py
 cp docs/SAFETY.md docs/PROTOCOL.md "$out/"
+if [ -f distribution/TEST-REPORT.md ];then
+    cp distribution/README.md distribution/TEST-REPORT.md "$out/"
+fi
 if [ -d "docs/validation/V$version" ]; then
     mkdir -p "$out/evidence"
     cp "docs/validation/V$version/"*.log "$out/evidence/"

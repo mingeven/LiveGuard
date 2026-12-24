@@ -171,7 +171,15 @@ network_baseline() {
 preflight() {
     local firmware available passwall_install hosts mounts
     space_plan
-    have timeout && timeout -s KILL 2 /bin/sh -c 'exit 0' >/dev/null 2>&1 || die '缺少系统 timeout，无法保证采样超时。'
+    if [ "${LG_TIMER:-}" = internal ];then
+        say '未找到系统 timeout，验证内置超时保护。'
+        have sleep && FS= stat_start "$$" >/dev/null || die '内置超时保护需要 sleep 和可读进程身份。'
+        local timer_rc=0
+        timeout -s KILL 1 sleep 3 >/dev/null 2>&1 || timer_rc=$?
+        [ "$timer_rc" = 137 ] || die "内置超时保护自检失败，退出码 $timer_rc。"
+    fi
+    timeout -s KILL 2 /bin/sh -c 'exit 0' >/dev/null 2>&1 || die '超时保护常规执行失败。' 
+    say "超时保护自检通过 $LG_TIMER"
     for tool in ss nft curl flock jsonfilter ubus; do
         have "$tool" || say "能力受限 $tool 缺失"
     done
