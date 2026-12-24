@@ -1,0 +1,9 @@
+#!/bin/sh
+[ "$1" != -q ] || shift
+printf '%s %s\n' "$1" "$2" >> "$LG_FIXTURE/uci-calls"
+case "$1" in
+    get) awk -v key="$2" 'index($0,key "=")==1 {print substr($0,length(key)+2); f=1; exit} END {exit !f}' "$LG_FIXTURE/uci";;
+    show) [ ! -f "$LG_FIXTURE/uci-show-$2" ] || cat "$LG_FIXTURE/uci-show-$2";;
+    changes) [ ! -f "$LG_FIXTURE/edits" ] || cat "$LG_FIXTURE/edits";;
+    *) exit 2;;
+esac

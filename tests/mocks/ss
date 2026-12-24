@@ -1,0 +1,31 @@
+#!/bin/sh
+[ ! -e "$LG_FIXTURE/ss-read-fail" ] || exit 7
+case "$*" in
+"-HntieO state established") cat "$LG_FIXTURE/ss-info" 2>/dev/null; exit $?;;
+"-h") printf '%s\n' "  -K, --kill"; exit 0;;
+'-4 -H -n -t -e -i -O state established src '*) mode=read;;
+'-4 -H -n -t -e -K state established src '*) mode=kill;;
+*) exit 7;;
+esac
+while [ "$#" -gt 0 ] && [ "$1" != src ]; do shift; done
+[ "$#" = 5 ] && [ "$3" = and ] && [ "$4" = dst ] || exit 8
+src=$2 dst=$5
+info=$(awk -v s="$src" -v d="$dst" '$1==s && $2==d {print; exit}' "$LG_FIXTURE/ss-map")
+[ -n "$info" ] || exit 0
+set -- $info
+inode=$3 ack=$4 rx=$5
+[ -z "$(grep -E "^ *[0-9]+: .* $inode( |$)" "$LG_FIXTURE/proc/222/net/tcp")" ] && exit 0
+[ ! -e "$LG_FIXTURE/wrong-inode" ] || inode=777
+if [ "$mode" = read ] && [ -f "$LG_FIXTURE/late-inode" ]; then
+    n=$(cat "$LG_FIXTURE/late-inode")
+    printf '%s\n' "$((n+1))" > "$LG_FIXTURE/late-inode"
+    [ "$n" -eq 0 ] || inode=777
+fi
+if [ "$mode" = kill ]; then
+    printf '%s %s %s\n' "$src" "$dst" "$inode" >> "$LG_FIXTURE/closed"
+    [ ! -e "$LG_FIXTURE/ss-error" ] || exit 7
+    [ ! -e "$LG_FIXTURE/unsupported" ] || exit 0
+    awk -v i="$inode" '$10!=i' "$LG_FIXTURE/proc/222/net/tcp" > "$LG_FIXTURE/tcp.next"
+    mv "$LG_FIXTURE/tcp.next" "$LG_FIXTURE/proc/222/net/tcp"
+fi
+printf '0 100 %s %s uid:0 ino:%s sk:123 bytes_acked:%s bytes_received:%s\n' "$src" "$dst" "$inode" "$ack" "$rx"

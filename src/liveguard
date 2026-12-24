@@ -1,0 +1,10 @@
+#!/bin/sh
+# LiveGuard owned runtime
+VERSION='2.0.2'
+FS=''
+STATE="$FS/tmp/liveguard-v01"
+CONFIG="$FS/etc/liveguard.conf"
+PAUSED="$FS/etc/liveguard.paused"
+INIT="$FS/etc/init.d/liveguard"
+LIFECYCLE="$FS/tmp/liveguard-v01.lifecycle"
+export LC_ALL=C

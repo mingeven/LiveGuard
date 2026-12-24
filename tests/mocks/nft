@@ -1,0 +1,39 @@
+#!/bin/sh
+case "$*" in
+    "-s list table inet protected") cat "$LG_FIXTURE/guard"; exit $?;;
+    '-s list table ip6 liveguard_v5_ipv4only'|'-s list ruleset')
+        [ -f "$LG_FIXTURE/fw-rules" ] || exit 1
+        cat "$LG_FIXTURE/fw-rules"; exit;;
+esac
+[ -f "$LG_FIXTURE/nft-capable" ] || exit 1
+case "$*" in
+    '-c -f '*|'-f '*)
+        mode=$1
+        if [ "$mode" = -c ]; then shift; fi
+        [ "$1" = -f ] && [ "$#" = 2 ] || exit 4
+        file=$2
+        table=$(awk 'NR==1 && $1=="create" && $2=="table" && $3=="ip" {print $4}' "$file")
+        case "$table" in lg_rst_*) ;; *) exit 5;; esac
+        grep -qx "add set ip $table active { type inet_service; flags timeout; timeout 6s; }" "$file" &&
+        grep -qx "add element ip $table active { 61952 timeout 6s }" "$file" &&
+        grep -qx "add chain ip $table reset { type filter hook output priority -10; policy accept; }" "$file" &&
+        grep -Fxq "add rule ip $table reset ip saddr 10.0.2.10 ip daddr 8.8.8.8 tcp sport @active tcp dport 443 ct state established tcp flags & (syn | rst | ack) == ack counter reject with tcp reset" "$file" &&
+        [ "$(wc -l < "$file" | tr -d ' ')" = 5 ] || exit 6
+        if [ "$mode" = -c ]; then
+            printf '%s\n' "$table" >> "$LG_FIXTURE/nft-check"
+            [ ! -e "$LG_FIXTURE/nft-check-fail" ]; exit $?
+        fi
+        printf '%s\n' "$table" >> "$LG_FIXTURE/nft-apply"
+        [ ! -e "$LG_FIXTURE/nft-apply-fail" ] || exit 1
+        [ ! -e "$LG_FIXTURE/nft-nohit" ] || exit 0
+        for file in "$LG_FIXTURE/proc/222/net/tcp" "$LG_FIXTURE/proc/222/net/tcp6"; do
+            [ -f "$file" ] || continue
+            awk '$10!=222' "$file" > "$LG_FIXTURE/tcp.next"
+            mv "$LG_FIXTURE/tcp.next" "$file"
+        done
+        ;;
+    'delete table ip lg_rst_'*)
+        [ "$#" = 4 ] && grep -Fxq "$4" "$LG_FIXTURE/nft-apply" || exit 7
+        printf '%s\n' "$4" >> "$LG_FIXTURE/nft-delete";;
+    *) exit 1;;
+esac

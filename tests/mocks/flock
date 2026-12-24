@@ -1,0 +1,3 @@
+#!/bin/sh
+# 模拟互斥拒绝分支。真实 Linux 内核锁由实机检查。
+[ ! -e "$LG_FIXTURE/lock-busy" ]

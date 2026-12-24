@@ -1,0 +1,26 @@
+#!/bin/sh
+printf '%s\n' "$*" >> "$LG_FIXTURE/ubus-calls"
+case "$*" in
+    *network.interface.lan*) printf '%s\n' '{"up":true,"l3_device":"br-lan","ipv4-address":[{"address":"172.31.15.1"}]}';;
+    *network.interface.wan*) printf '%s\n' '{"up":true,"l3_device":"eth0","ipv4-address":[{"address":"10.15.2.7"}]}';;
+    'call service delete {"name":"liveguard"}')
+        rm -f "$LG_FIXTURE/tmp/legacy-running" "$LG_FIXTURE/proc/901/cmdline" "$LG_FIXTURE/proc/902/cmdline" \
+            "$LG_FIXTURE/proc/901/stat" "$LG_FIXTURE/proc/902/stat";;
+    *'call service list {"name":"passwall"}'*)
+        [ -f "$LG_FIXTURE/passwall-procd" ] || exit 1
+        cat "$LG_FIXTURE/passwall-procd";;
+    *'call service list'*)
+        [ "${LG_TEST_UBUS:-}" != unavailable ] || exit 1
+        if [ -f "$LG_FIXTURE/tmp/legacy-running" ]; then
+            printf '%s\n' '{"liveguard":{"instances":{"instance1":{"running":true,"pid":901,"command":["/usr/bin/liveguard","run"]}}}}'
+        elif [ -f "$LG_FIXTURE/tmp/procd-running" ]; then
+            printf '%s\n' '{"liveguard":{"instances":{"instance1":{"running":true,"pid":700,"command":["/usr/sbin/liveguard","daemon"]}}}}'
+        elif [ "${LG_TEST_UBUS:-}" = multiline ]; then
+            printf '{\r\n \t\n}\n'
+        elif [ "${LG_TEST_UBUS:-}" = invalid ]; then
+            printf '{\n'
+        else
+            printf '%s\n' '{}' 
+        fi;;
+    *) exit 1;;
+esac

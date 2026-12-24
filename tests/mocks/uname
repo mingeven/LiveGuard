@@ -1,0 +1,2 @@
+#!/bin/sh
+case "$1" in -s) printf 'Linux\n';; *) printf 'arm64\n';; esac

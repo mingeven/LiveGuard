@@ -1,0 +1,11 @@
+#!/bin/sh
+if [ "$1" = --help ]; then
+    if [ -f "$LG_FIXTURE/nc-minimal" ]; then printf '%s\n' 'Usage: nc [IPADDR PORT]'
+    else printf '%s\n' ' -w SEC Timeout'; fi
+    exit 1
+fi
+if [ "$1:$2" = '-w:2' ]; then shift 2
+elif [ ! -e "$LG_FIXTURE/nc-minimal" ]; then exit 3
+fi
+printf '%s %s\n' "$1" "$2" >> "$LG_FIXTURE/ports"
+[ ! -e "$LG_FIXTURE/port-down" ]

@@ -1,0 +1,10 @@
+#!/bin/sh
+free=4096
+pct=20
+[ ! -f "$LG_FIXTURE/free" ] || read -r free < "$LG_FIXTURE/free"
+case "$2" in
+    */tmp)
+        if [ -f "$LG_FIXTURE/tmp-free" ]; then read -r free < "$LG_FIXTURE/tmp-free"; fi
+        if [ -f "$LG_FIXTURE/tmp-pct" ]; then read -r pct < "$LG_FIXTURE/tmp-pct"; fi;;
+esac
+printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\noverlay 8192 1024 %s %s%% /\n' "$free" "$pct"

@@ -1,0 +1,19 @@
+#!/bin/sh
+case "$1:$2" in
+    -c:%d) /usr/bin/stat -f '%d' "$3";;
+    -c:%d:%i:%u:%h:%a:%s:%b)
+        /usr/bin/stat -f '%d:%i:0:%l:%OLp:%z:%b' "$3";;
+    -c:%u:%a)
+        case "${LG_TEST_STAT:-}" in
+            unsupported) printf 'stat: invalid option -- c\n' >&2; exit 1;;
+            literal) printf '%%u:%%a\n'; exit 0;;
+        esac
+        mode=$(/usr/bin/stat -c '%a' "$3" 2>/dev/null) || mode=$(/usr/bin/stat -f '%OLp' "$3") || exit 1
+        case "${LG_TEST_STAT:-}" in padded) mode=0$mode;; esac
+        uid=0
+        case "${LG_TEST_STAT:-}:${3##*/}" in foreign:liveguard-v01) uid=1000;; esac
+        printf '%s:%s\n' "$uid" "$mode";;
+    -c:%i:%Y:%s) /usr/bin/cksum < "$3";;
+    -c:%i:%Y:%Z:%s) shift 2; for path do /usr/bin/cksum < "$path"; done;;
+    *) exit 1;;
+esac

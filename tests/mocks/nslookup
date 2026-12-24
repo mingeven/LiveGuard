@@ -1,0 +1,18 @@
+#!/bin/sh
+[ "$1" = -type=A ] || exit 3
+server="$3"
+case "$server" in
+    127.0.0.1) file=local;;
+    203.0.113.88) file=trusted;;
+    *) exit 4;;
+esac
+printf '%s %s\n' "$2" "$server" >> "$LG_FIXTURE/queries"
+if [ "$file" = trusted ] && [ -r "$LG_FIXTURE/dns-delay" ]; then
+    read -r delay < "$LG_FIXTURE/dns-delay"
+    sleep "$delay"
+    printf 'end\n' >> "$LG_FIXTURE/dns-external-ended"
+    [ ! -e "$LG_FIXTURE/dns-external-timeout" ] || exit 1
+fi
+[ -s "$LG_FIXTURE/$file" ] || exit 1
+printf 'Server: %s\nAddress: %s#53\n\nName: %s\n' "$server" "$server" "$2"
+sed 's/^/Address: /' "$LG_FIXTURE/$file"

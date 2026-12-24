@@ -1,0 +1,9 @@
+#!/bin/sh
+if [ -n "$LG_FAIL_REMOVE" ]; then
+    for path do
+        if [ "$path" = "$LG_FAIL_REMOVE" ]; then
+            exit 1
+        fi
+    done
+fi
+exec /bin/rm "$@"

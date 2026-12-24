@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Subset of OpenWrt jsonfilter exercised by the fixture."""
+import json
+import re
+import sys
+
+pairs = list(zip(sys.argv[1::2], sys.argv[2::2]))
+args = dict(pairs)
+try:
+    root = json.loads(open(args["-i"]).read() if "-i" in args else args["-s"])
+except (OSError, ValueError, KeyError):
+    sys.exit(1)
+for flag, expression in pairs:
+    if flag != "-e":
+        continue
+    nodes = [root]
+    for part in re.findall(r'\.([\w*-]+)|\["([^"]+)"\]|\[(\*|\d+)\]', expression):
+        key, quoted, index = part
+        if key or quoted:
+            nodes = [node[key or quoted] for node in nodes
+                     if isinstance(node, dict) and (key or quoted) in node]
+        elif index == "*":
+            nodes = [item for node in nodes for item in (node.values() if isinstance(node, dict) else node if isinstance(node, list) else [])]
+        else:
+            nodes = [node[int(index)] for node in nodes
+                     if isinstance(node, list) and int(index) < len(node)]
+    for node in nodes:
+        print(node if isinstance(node, str) else json.dumps(node))

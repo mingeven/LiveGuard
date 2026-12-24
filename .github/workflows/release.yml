@@ -1,0 +1,61 @@
+name: LiveGuard release
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        type: choice
+        options: [rc, stable]
+        default: rc
+  push:
+    branches: [main]
+    paths: [release.rc]
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'mingeven/LiveGuard' && github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    permissions:
+      contents: write
+    env:
+      CHANNEL: ${{ inputs.channel || 'rc' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and run isolated tests
+        run: |
+          if ! command -v sha256sum; then
+            mkdir -p "$RUNNER_TEMP/bin"
+            printf '#!/bin/sh\nexec shasum -a 256 "$@"\n' > "$RUNNER_TEMP/bin/sha256sum"
+            chmod +x "$RUNNER_TEMP/bin/sha256sum"
+            export PATH="$RUNNER_TEMP/bin:$PATH"
+          fi
+          sh scripts/release.sh
+      - name: Publish and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          v=$(sed -n "s/^VERSION='\([0-9.]*\)'$/\1/p" src/liveguard)
+          if [ "$GITHUB_EVENT_NAME" = push ];then test "$(cat release.rc)" = "$v";fi
+          cd "releases/V$v"
+          if [ "$CHANNEL" = rc ];then
+            shasum -a 256 -c ../../candidate.sha256
+            set -- --prerelease
+          else
+            set --
+          fi
+          printf 'commit %s\ntag v%s\n' "$GITHUB_SHA" "$v" > SOURCE
+          shasum -a 256 SOURCE >> SHA256SUMS
+          gh release create "v$v" --target "$GITHUB_SHA" "$@" --title "LiveGuard $v $CHANNEL" --notes-file CHANGELOG.md *.sh *.md *.txt SHA256SUMS SOURCE
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$v" -q .object.sha)" = "$GITHUB_SHA"
+          mkdir verify
+          for f in *.sh *.md *.txt SHA256SUMS SOURCE;do
+            curl -q -4fsSL --retry 2 --proto =https --proto-redir =https -m 60 "https://github.com/$GITHUB_REPOSITORY/releases/download/v$v/$f" -o "verify/$f"
+            cmp "$f" "verify/$f"
+          done
+          (cd verify && shasum -a 256 -c SHA256SUMS)
+          cp verify/install.sh .
+          cd ../..
+          /bin/dash tests/online.sh
