@@ -8,10 +8,13 @@ python3 -B tests/v2-cases.py > cases.log
 python3 -B tests/udp-cases.py > udp.log
 grep -qx 'TOTAL 60' cases.log
 grep -qx 'TOTAL 24' udp.log
+echo "Testing dash timer"
 /bin/dash tests/timer.sh
-if command -v busybox >/dev/null;then busybox ash tests/timer.sh;fi
-/bin/dash tests/no-timeout.sh
-/bin/dash tests/online.sh > install.log
+if command -v busybox >/dev/null;then echo "Testing ash timer"; busybox ash -x tests/timer.sh;fi
+echo "Isolated PATH installation"
+/bin/dash -x tests/no-timeout.sh
+echo "Online regression"
+/bin/dash tests/online.sh > install.log || { tail -30 install.log; exit 1; }
 test "$(grep '^PASS I' install.log|sort -u|wc -l)" -eq 19
 cp README.md CHANGELOG.md TEST-REPORT.md "$folder/"
 cd "$folder"

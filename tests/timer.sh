@@ -2,9 +2,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 # Hide timeout even if the host has it. Only the Mac process identity read is simulated.
-PATH=/nonexistent
-. ./src/observe.sh
-PATH=/usr/bin:/bin:/sbin:/usr/sbin
+# Some ash builds resolve BusyBox applets even with an empty PATH.
+unit=$(mktemp)
+sed 's/^if ! have timeout; then$/if :; then/' src/observe.sh > "$unit"
+. "$unit"
+rm -f "$unit"
 [ "$LG_TIMER" = internal ]
 if [ ! -r /proc/$$/stat ];then
     stat_start() { kill -0 "$1" 2>/dev/null && echo "$1"; }
